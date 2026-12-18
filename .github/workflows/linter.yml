@@ -1,0 +1,38 @@
+name: Run Linter
+
+on:
+  push:
+    branches: 
+      - '**'
+  pull_request:
+    branches: 
+      - 'main'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore, Build and Format Check
+        run: |
+          SLN=$(find . -maxdepth 2 \( -name "*.slnx" -o -name "*.sln" \) | head -n 1)
+          if [ -z "$SLN" ]; then
+            echo "Nie znaleziono pliku .sln ani .slnx!"
+            exit 1
+          fi
+          echo "Używam solucji: $SLN"
+          dotnet restore "$SLN"
+          dotnet build "$SLN" --no-restore --warnaserror
+          dotnet format "$SLN" --verify-no-changes --no-restore
